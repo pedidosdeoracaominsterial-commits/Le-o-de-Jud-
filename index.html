@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Academia - Destaques do Mês</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cor-fundo: #000;
+      --cor-texto: #fff;
+      --cor-primaria: #FFD000;
+      --cor-secundaria: #0f0f0f;
+      --cor-erro: #ff3b3b;
+      --cor-hover: #e6be00;
+      --cor-borda: #444;
+    }
+
+    body {
+      background-color: var(--cor-fundo);
+      color: var(--cor-texto);
+      font-family: 'Roboto', sans-serif;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h1, h2 {
+      font-family: 'Poppins', sans-serif;
+      color: var(--cor-primaria);
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      color: var(--cor-primaria);
+      font-weight: 500;
+      font-size: 14px;
+    }
+
+    .card {
+      background-color: var(--cor-secundaria);
+      padding: 20px;
+      margin-top: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+      transition: transform 0.2s ease-in-out;
+    }
+
+    .card:hover { transform: translateY(-4px); }
+
+    label { color: var(--cor-primaria); font-weight: 600; }
+
+    input, select {
+      width: 100%; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--cor-borda);
+      margin-top: 10px; background-color: #1b1b1b; color: var(--cor-texto); font-size: 16px;
+      box-sizing: border-box;
+    }
+
+    input:focus, select:focus { border-color: var(--cor-primaria); outline: none; }
+
+    button {
+      width: 100%; background-color: var(--cor-primaria); color: #000; padding: 12px 14px;
+      font-weight: 600; font-size: 15px; border: none; border-radius: 8px; cursor: pointer; margin-top: 12px;
+      transition: background-color 0.18s ease;
+    }
+
+    button:hover { background-color: var(--cor-hover); }
+
+    .aluno-item, .voto-item {
+      background-color: #1a1a1a; padding: 12px; border-radius: 10px; margin-top: 10px;
+      display: flex; justify-content: space-between; align-items: center; color: var(--cor-texto);
+      gap: 12px;
+    }
+
+    .remover-btn { background-color: var(--cor-erro); color: #fff; padding: 8px 12px; border-radius: 8px; font-weight: 600; cursor: pointer; border: none; }
+    .remover-btn:hover { background-color: #ff1c1c; }
+
+    .medal { font-weight: 700; color: var(--cor-primaria); }
+    .small-btn { width: auto; padding: 8px 16px; border-radius: 8px; background-color: var(--cor-primaria); color: #000; font-weight: 600; cursor: pointer; border: none; }
+
+    .controls-row { display:flex; gap:15px; justify-content:center; margin-top:12px; }
+    .controls-row button { width: 200px; }
+
+    .file-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .note { font-size:13px; color:#bbb; margin-top:6px; }
+
+    @media (max-width:768px) {
+      .controls-row { flex-direction:column; }
+      .controls-row button { width:100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Destaques da Academia</h1>
+
+  <div class="controls-row">
+    <button id="btnReiniciarVot">🔄 Reiniciar Votação (Novo Mês)</button>
+    <button id="btnReiniciarTudo" style="background: var(--cor-erro)">🧨 Reiniciar Tudo</button>
+  </div>
+
+  <div class="card">
+    <h2>Adicionar Aluno</h2>
+    <label>Nome:</label>
+    <input id="nomeAluno" placeholder="Digite o nome"/>
+
+    <label>Faixa:</label>
+    <select id="faixaAluno">
+      <option>Branca</option><option>Amarela</option><option>Amarela ponta verde</option>
+      <option>Verde</option><option>Verde ponta azul</option><option>Azul</option>
+      <option>Azul ponta vermelha</option><option>Vermelha</option><option>Vermelha ponta preta</option>
+      <option>Preta</option>
+    </select>
+
+    <button id="btnAdicionarAluno">Adicionar Aluno</button>
+  </div>
+
+  <div class="card">
+    <h2>Lista de Alunos</h2>
+    <div id="listaAlunos"></div>
+  </div>
+
+  <div class="card">
+    <h2>Votação</h2>
+    <div id="listaVotacao"></div>
+  </div>
+
+  <div class="card">
+    <h2>Destaques do Mês (Ranking Final)</h2>
+    <div id="destaques"></div>
+  </div>
+
+  <div class="card">
+    <h2>Pessoas que já votaram</h2>
+    <div id="listaVotantes"></div>
+  </div>
+
+  <div class="card">
+    <h2>Backup de Alunos</h2>
+    <div class="file-row">
+      <button id="btnExport">📤 Exportar Alunos</button>
+      <input id="importarArquivo" type="file" accept="application/json" style="flex:1"/>
+      <button id="btnImport">📥 Importar Alunos</button>
+    </div>
+    <div class="note">Exporta tudo (alunos, indicações, votantes) para um arquivo JSON. Para importar, selecione o arquivo e clique em "Importar Alunos".</div>
+  </div>
+
+  <script>
+    /* ---------- helpers ---------- */
+    const qs = s => document.querySelector(s);
+    const qsa = s => Array.from(document.querySelectorAll(s));
+    const safe = s => String(s || "").trim();
+    const lower = s => safe(s).toLowerCase();
+    const padIndic = () => ({ primeiro:0, segundo:0, terceiro:0, melhorar:0 });
+
+    /* ---------- dados ---------- */
+    let alunos = [], indicacoes = {}, votantes = {};
+
+    function carregarLocal() {
+      try { alunos = JSON.parse(localStorage.getItem('alunos')) || []; } catch(e){ alunos = []; }
+      try { indicacoes = JSON.parse(localStorage.getItem('indicacoes')) || {}; } catch(e){ indicacoes = {}; }
+      try {
+        const raw = JSON.parse(localStorage.getItem('votantes')) || {};
+        votantes = {};
+        for (const k in raw) {
+          const v = raw[k];
+          if (v && typeof v === 'object' && Array.isArray(v.votos)) votantes[k] = { displayName: v.displayName, votos: v.votos };
+        }
+      } catch(e) { votantes = {}; }
+
+      // garante que cada aluno tenha entradas em indicacoes
+      alunos.forEach(a => { if (!indicacoes[a.nome]) indicacoes[a.nome] = padIndic(); });
+    }
+
+    function salvarLocal() {
+      localStorage.setItem('alunos', JSON.stringify(alunos));
+      localStorage.setItem('indicacoes', JSON.stringify(indicacoes));
+      localStorage.setItem('votantes', JSON.stringify(votantes));
+    }
+
+    /* ---------- UI ---------- */
+    function limpar(el) { while (el && el.firstChild) el.removeChild(el.firstChild); }
+
+    function atualizarTela() {
+      const lista = qs('#listaAlunos'), vot = qs('#listaVotacao'), destaques = qs('#destaques'), votList = qs('#listaVotantes');
+      limpar(lista); limpar(vot); limpar(destaques); limpar(votList);
+
+      // Lista de alunos
+      alunos.forEach(a => {
+        const div = document.createElement('div'); div.className = 'aluno-item';
+        const info = document.createElement('div'); info.textContent = `${a.nome} (${a.faixa})`;
+        const btn = document.createElement('button'); btn.className = 'remover-btn'; btn.textContent = '🗑️';
+        btn.onclick = () => removerAluno(a.nome);
+        div.appendChild(info); div.appendChild(btn); lista.appendChild(div);
+      });
+
+      // Lista para votar
+      alunos.forEach(a => {
+        const div = document.createElement('div'); div.className = 'voto-item';
+        const info = document.createElement('div'); info.textContent = `${a.nome} (${a.faixa})`;
+        const btn = document.createElement('button'); btn.className = 'small-btn'; btn.textContent = 'Votar';
+        btn.onclick = () => votar(a.nome);
+        div.appendChild(info); div.appendChild(btn); vot.appendChild(div);
+      });
+
+      // Ranking
+      const ranking = alunos.map(a => {
+        const i = indicacoes[a.nome] || padIndic();
+        return { nome: a.nome, total: i.primeiro + i.segundo + i.terceiro + i.melhorar, ...i };
+      }).sort((a,b) => b.total - a.total);
+
+      function linha(txt) { const d = document.createElement('div'); d.className = 'aluno-item medal'; d.textContent = txt; destaques.appendChild(d); }
+
+      if (ranking.length === 0) {
+        linha("Nenhum aluno cadastrado.");
+      } else {
+        const [ouro, prata, bronze, ...resto] = ranking;
+        if (ouro) linha(`🥇 OURO — ${ouro.nome} (${ouro.total} indicações)`);
+        if (prata) linha(`🥈 PRATA — ${prata.nome} (${prata.total} indicações)`);
+        if (bronze) linha(`🥉 BRONZE — ${bronze.nome} (${bronze.total} indicações)`);
+        if (resto.length === 0) linha("⚠ Todos os demais: sem indicações suficientes.");
+        else resto.forEach(r => linha(`⚠ A melhorar — ${r.nome} (${r.total} indicações)`));
+      }
+
+      // Lista de votantes
+      const ks = Object.keys(votantes);
+      if (ks.length === 0) {
+        const p = document.createElement('p'); p.textContent = "Ninguém votou ainda."; votList.appendChild(p);
+      } else {
+        ks.forEach(k => {
+          const v = votantes[k];
+          const d = document.createElement('div'); d.className = 'aluno-item';
+          d.textContent = `🟡 ${v.displayName} — ${v.votos.length}/3 votos`;
+          votList.appendChild(d);
+        });
+      }
+    }
+
+    /* ---------- ações ---------- */
+    function adicionarAluno() {
+      const nome = safe(qs('#nomeAluno').value);
+      const faixa = safe(qs('#faixaAluno').value);
+      if (!nome) return alert("Digite o nome!");
+      if (alunos.find(a => a.nome.toLowerCase() === nome.toLowerCase())) return alert("Aluno já existe!");
+      alunos.push({ nome, faixa }); alunos.sort((a,b) => a.nome.localeCompare(b.nome));
+      indicacoes[nome] = indicacoes[nome] || padIndic();
+      qs('#nomeAluno').value = '';
+      salvarLocal(); atualizarTela();
+      alert("Aluno adicionado com sucesso!");
+    }
+
+    function removerAluno(nome) {
+      if (!confirm("Remover " + nome + "?")) return;
+      alunos = alunos.filter(a => a.nome !== nome);
+      delete indicacoes[nome];
+      for (const k in votantes) votantes[k].votos = votantes[k].votos.filter(v => v !== nome);
+      salvarLocal(); atualizarTela();
+    }
+
+    function reiniciarVotacao() {
+      if (!confirm("Zerar todas as indicações?")) return;
+      for (const k in indicacoes) indicacoes[k] = padIndic();
+      votantes = {};
+      salvarLocal(); atualizarTela();
+      alert("Votação reiniciada.");
+    }
+
+    function reiniciarTudo() {
+      if (!confirm("Apagar TUDO? Isso apagará alunos, votos e backups locais.")) return;
+      alunos = []; indicacoes = {}; votantes = {};
+      salvarLocal(); atualizarTela();
+      alert("Tudo apagado.");
+    }
+
+    function votar(aluno) {
+      // valida se aluno existe
+      if (!alunos.find(a => a.nome === aluno)) return alert("Aluno não encontrado.");
+      let nome = prompt("Seu nome:");
+      if (!nome) return;
+      nome = safe(nome); const key = lower(nome);
+
+      if (!votantes[key]) votantes[key] = { displayName: nome, votos: [] };
+
+      if (votantes[key].votos.includes(aluno)) return alert("Você já votou nesse aluno!");
+      if (votantes[key].votos.length >= 3) return alert("Você já usou seus 3 votos!");
+
+      let pos = prompt("1 = 🥇 Primeiro\n2 = 🥈 Segundo\n3 = 🥉 Terceiro\n4 = ⚠ Melhorar");
+      if (!["1","2","3","4"].includes(pos)) return alert("Opção inválida!");
+      if (!confirm(`Confirmar voto ${aluno} — posição ${pos}?`)) return;
+
+      indicacoes[aluno] = indicacoes[aluno] || padIndic();
+      if (pos === "1") indicacoes[aluno].primeiro++;
+      if (pos === "2") indicacoes[aluno].segundo++;
+      if (pos === "3") indicacoes[aluno].terceiro++;
+      if (pos === "4") indicacoes[aluno].melhorar++;
+
+      votantes[key].votos.push(aluno);
+      salvarLocal(); atualizarTela();
+      alert("Voto registrado — obrigado!");
+    }
+
+    /* ---------- Export / Import corrigidos ---------- */
+
+    // Exporta os dados atuais para um arquivo JSON
+    function exportarDados() {
+      try {
+        const dados = { alunos, indicacoes, votantes, exportedAt: new Date().toISOString() };
+        const json = JSON.stringify(dados, null, 2);
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'backup.json';
+        document.body.appendChild(a);
+        a.click();
+        // dar um pequeno delay antes de revogar e remover o elemento para evitar cancelamento em alguns navegadores
+        setTimeout(() => {
+          URL.revokeObjectURL(url);
+          a.remove();
+        }, 500);
+      } catch (err) {
+        alert("Erro ao exportar: " + (err && err.message ? err.message : err));
+      }
+    }
+
+    // Importa um arquivo JSON selecionado e valida estrutura mínima
+    function importarDados() {
+      const input = qs('#importarArquivo');
+      if (!input || !input.files || input.files.length === 0) {
+        return alert("Escolha um arquivo JSON para importar.");
+      }
+      const file = input.files[0];
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          // validações simples de formato
+          if (!data || typeof data !== 'object') throw new Error("Arquivo inválido");
+          if (!Array.isArray(data.alunos)) throw new Error("Campo 'alunos' inválido ou ausente.");
+          if (!data.indicacoes || typeof data.indicacoes !== 'object') throw new Error("Campo 'indicacoes' inválido ou ausente.");
+          if (!data.votantes || typeof data.votantes !== 'object') throw new Error("Campo 'votantes' inválido ou ausente.");
+
+          // valida cada aluno básico
+          const alunosValidos = data.alunos.every(a => a && typeof a.nome === 'string' && typeof a.faixa === 'string');
+          if (!alunosValidos) throw new Error("Formato de 'alunos' contém itens inválidos.");
+
+          // aplicando import (substitui dados atuais)
+          alunos = data.alunos.map(a => ({ nome: String(a.nome), faixa: String(a.faixa) }));
+          indicacoes = data.indicacoes;
+          votantes = data.votantes;
+
+          // garantir integridade: cada aluno deve ter indicacoes
+          alunos.forEach(a => { if (!indicacoes[a.nome]) indicacoes[a.nome] = padIndic(); });
+
+          salvarLocal(); atualizarTela();
+          alert("Importação concluída com sucesso!");
+          // limpa input para permitir re-importar o mesmo arquivo novamente se precisar
+          input.value = "";
+        } catch (err) {
+          alert("Erro ao importar: " + (err && err.message ? err.message : err));
+        }
+      };
+      reader.onerror = () => alert("Erro lendo o arquivo.");
+      reader.readAsText(file);
+    }
+
+    /* ---------- eventos ---------- */
+    document.getElementById('btnAdicionarAluno').addEventListener('click', adicionarAluno);
+    document.getElementById('btnReiniciarVot').addEventListener('click', reiniciarVotacao);
+    document.getElementById('btnReiniciarTudo').addEventListener('click', reiniciarTudo);
+    document.getElementById('btnExport').addEventListener('click', exportarDados);
+    document.getElementById('btnImport').addEventListener('click', importarDados);
+
+    // inicializa
+    carregarLocal();
+    atualizarTela();
+  </script>
+
+  <footer>The @lisonjs [ by Jarlison ] - criator</footer>
+</body>
+</html>
